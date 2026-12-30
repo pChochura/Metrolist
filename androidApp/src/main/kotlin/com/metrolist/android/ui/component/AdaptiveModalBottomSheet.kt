@@ -29,11 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,6 +43,8 @@ import com.metrolist.shared.ui.components.ModalSheetState
 import com.metrolist.shared.ui.components.SheetHeader
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.tv.ignoreHeldActivationRelease
+import com.metrolist.shared.ui.tv.tvNestedFocusEntry
 import com.metrolist.android.ui.component.DensityAwareDialog as Dialog
 
 @Composable
@@ -99,6 +96,7 @@ fun AdaptiveModalBottomSheet(
                 modifier =
                     modifier
                         .ignoreHeldActivationRelease()
+                        .tvNestedFocusEntry()
                         .fillMaxWidth()
                         .widthIn(max = sheetMaxWidth)
                         .heightIn(max = 640.dp),
@@ -158,33 +156,6 @@ fun TaskBottomSheet(
                 header()
             }
             content()
-        }
-    }
-}
-
-/**
- * Long-pressing OK opens menus while the key is still held. Its repeats and release belong to that long press,
- * so they must not activate the menu's first item; a fresh press inside the menu works normally.
- */
-@Composable
-private fun Modifier.ignoreHeldActivationRelease(): Modifier {
-    val pressStarted = remember { BooleanArray(1) }
-    return onPreviewKeyEvent { event ->
-        val key = event.key
-        if (key != Key.DirectionCenter && key != Key.Enter && key != Key.NumPadEnter) return@onPreviewKeyEvent false
-        when (event.type) {
-            KeyEventType.KeyDown -> {
-                if (event.nativeKeyEvent.repeatCount == 0) pressStarted[0] = true
-                !pressStarted[0]
-            }
-
-            KeyEventType.KeyUp -> {
-                !pressStarted[0]
-            }
-
-            else -> {
-                false
-            }
         }
     }
 }

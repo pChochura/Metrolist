@@ -5,6 +5,7 @@ package com.metrolist.shared.ui.screens
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -567,11 +568,12 @@ private fun EpisodeRow(
                 .focusOutline(shape)
                 .clip(shape)
                 .tvRowActions()
-                .clickable(
+                .combinedClickable(
                     interactionSource = interactionSource,
                     indication = LocalIndication.current,
                     enabled = !episode.isUnavailable,
                     onClick = onClick,
+                    onLongClick = { showMenu = true },
                 ).then(if (isDesktop) Modifier.contextMenuAnchor(menuAnchor) else Modifier)
                 .onSecondaryClick { showMenu = true },
         colors =

@@ -9,6 +9,7 @@ package com.metrolist.android.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -727,7 +728,7 @@ private fun PodcastLibraryEpisodeRow(
                 .focusOutline(RoundedCornerShape(18.dp))
                 .clip(RoundedCornerShape(18.dp))
                 .tvRowActions()
-                .clickable(onClick = onClick),
+                .combinedClickable(onClick = onClick, onLongClick = { expanded = true }),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         shape = RoundedCornerShape(18.dp),
     ) {

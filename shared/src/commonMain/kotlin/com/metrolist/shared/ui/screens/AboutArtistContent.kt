@@ -67,6 +67,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -111,6 +113,7 @@ import com.metrolist.shared.generated.resources.show_more
 import com.metrolist.shared.generated.resources.subscribers
 import com.metrolist.shared.generated.resources.total_views
 import com.metrolist.shared.model.ArtistItem
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ExpandableText
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.loadingShimmer
@@ -182,6 +185,11 @@ fun AboutArtistContent(
     }
     var photoJob by remember { mutableStateOf<Job?>(null) }
 
+    // Closing the viewer on TV puts focus back on the photo it showed.
+    val isTv = LocalIsTv.current
+    val photoFocusRequester = remember { FocusRequester() }
+    var returnFocus by remember { mutableStateOf(false) }
+
     fun openPhoto(url: String) {
         if (photoActions == null || !galleryInteractive || photoJob?.isActive == true) return
         photoJob =
@@ -209,8 +217,15 @@ fun AboutArtistContent(
                     withFrameNanos { }
                     withFrameNanos { }
                 }
+                returnFocus = isTv
                 viewerOpen = false
             }
+    }
+    LaunchedEffect(returnFocus, galleryInteractive) {
+        if (!returnFocus || !galleryInteractive) return@LaunchedEffect
+        withFrameNanos { }
+        val _ = runCatching { photoFocusRequester.requestFocus() }
+        returnFocus = false
     }
 
     val prefetched = remember(galleryPhotos) { mutableSetOf<String>() }
@@ -263,6 +278,7 @@ fun AboutArtistContent(
                                 .fillMaxSize()
                                 .then(sharedModifier)
                                 .clip(MaterialTheme.shapes.large)
+                                .then(if (index == viewerPage) Modifier.focusRequester(photoFocusRequester) else Modifier)
                                 .clickable(enabled = galleryInteractive && photoActions != null) { openPhoto(photo.url) },
                     )
                 }

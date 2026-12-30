@@ -130,6 +130,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -1497,6 +1498,7 @@ fun PlayerScreen(
         }
     val useRoundedRectPlayButton = Settings.shared.useRoundedRectPlayButton
     val playPauseFocusRequester = remember { FocusRequester() }
+    var playerHasFocus by remember { mutableStateOf(false) }
     val showControlsInFullscreen = !Settings.shared.lyricsHideStatusBarInFullscreen
     val controlsVisible = !uiState.isLyricsExpanded || showControlsInFullscreen
     var wasLyricsOffsetEditorOpen by remember { mutableStateOf(false) }
@@ -1635,6 +1637,7 @@ fun PlayerScreen(
             modifier =
                 modifier
                     .fillMaxSize()
+                    .onFocusChanged { playerHasFocus = it.hasFocus }
                     .focusGroup(),
         ) {
             val screenWidth = this.maxWidth
@@ -1803,6 +1806,15 @@ fun PlayerScreen(
                 } else if (queueClosed && restorePlayerFocusAfterQueue) {
                     restorePlayerFocusAfterQueue = false
                     if (bottomSheetState.isExpanded && controlsVisible) playPauseFocusRequester.requestFocusWhenReady()
+                }
+            }
+            // Controls that go away while focused, as when video or fullscreen toggles, would leave a remote with nothing to move from.
+            val windowFocused = LocalWindowInfo.current.isWindowFocused
+            LaunchedEffect(isTv, playerHasFocus, windowFocused, isFullscreen, bottomSheetState.isExpanded, controlsVisible) {
+                if (!isTv || playerHasFocus || !windowFocused || isFullscreen) return@LaunchedEffect
+                while (bottomSheetState.isExpanded && controlsVisible && queueSheetState.isSettledClosed) {
+                    delay(100.milliseconds)
+                    val _ = runCatching { playPauseFocusRequester.requestFocus() }
                 }
             }
             val queueOpen by remember(queueSheetState, useLandscapeLayout) {
@@ -3722,6 +3734,7 @@ fun PlayerScreen(
                                         backHandlerEnabled = isPlayerBackHandlerEnabled,
                                         predictiveBack = true,
                                         isDraggableWhenCollapsed = false,
+                                        trapFocus = false,
                                         contentAlpha = { 1f },
                                         collapsedContent = {},
                                     ) {

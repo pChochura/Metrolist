@@ -551,7 +551,8 @@ fun SearchScreen(
                         onRetryLoadMore = searchViewModel.shared::retryLoadMoreFilteredResults,
                         currentSongId = currentSong?.id,
                         isPlaying = isPlaying,
-                        contentPadding = PaddingValues(bottom = bottomOverlayInset + 24.dp),
+                        // On TV the floating button never hides, so the last row has to scroll clear of it.
+                        contentPadding = PaddingValues(bottom = bottomOverlayInset + if (isTv) 88.dp else 24.dp),
                         onArtistClick = { artistId ->
                             dismissKeyboardAndFocus()
                             navigator.navigate(Screen.Artist(artistId))

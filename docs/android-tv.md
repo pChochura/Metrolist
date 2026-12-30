@@ -14,6 +14,8 @@ The remote only reaches what can take focus, and the user can only follow it whe
 
 - Clickables and Material controls draw a ring on their own. An item whose corners are not 12 dp needs `focusOutline(shape)` before `clip` and the click modifier. A clickable that passes its own `ripple()` as well needs `ripple(enableFocusIndication = false)`, or it draws two rings.
 - Rows with buttons inside need `tvRowActions()` before the click modifier. Right moves into the buttons and Left moves back to the row.
+- Holding OK does what a long press does on touch. Use `combinedClickable`, or `tvLongPress()` where the long press is a separate gesture. Windows that a long press opens need `ignoreHeldActivationRelease()`, or releasing OK activates their first item.
+- Search fields need `TvKeyboardOnPress`, so the keyboard opens on OK and not whenever the remote passes over the field.
 - Floating buttons need `tvFloatingButton()`, so Up returns to the list under them.
 - Masked carousel items need `tvCarouselItem()`, so a focused item scrolls fully into view.
 - Do not disable or remove a control in response to its own click. The remote loses its place. `TvNavigationFocus` returns focus to the page when it happens anyway.

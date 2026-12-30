@@ -154,6 +154,7 @@ import com.metrolist.shared.generated.resources.updates_version
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
 import com.metrolist.shared.ui.settings.settingsPageSubtitle
+import com.metrolist.shared.ui.tv.tvScrollFocus
 import com.metrolist.shared.ui.update.GitHubMarkdown
 import com.metrolist.shared.ui.update.UpdateInfo
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
@@ -698,11 +699,13 @@ fun UpdateDetailsScreen(
             // The linear progress indicator below already shows the check.
             indicator = {},
         ) {
+            val scrollState = rememberScrollState()
             Column(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .tvScrollFocus(scrollState)
+                        .verticalScroll(scrollState)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {

@@ -39,6 +39,7 @@ internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSetti
     val scope = rememberCoroutineScope()
     val blocklistDescription = stringResource(Res.string.block_ai_slop_artists_desc)
     val linkColor = MaterialTheme.colorScheme.primary
+    val focusedLinkBackground = MaterialTheme.colorScheme.primaryContainer
 
     fun sourceLink(
         description: String,
@@ -52,7 +53,10 @@ internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSetti
         addLink(
             LinkAnnotation.Url(
                 url,
-                TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
+                TextLinkStyles(
+                    style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
+                    focusedStyle = SpanStyle(background = focusedLinkBackground),
+                ),
             ),
             start,
             if (sourceIndex >= 0) start + sourceName.length else length,

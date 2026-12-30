@@ -40,6 +40,7 @@ import com.metrolist.shared.ui.navigation.NavigationPopupOrigin
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.resetPopupSource
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
+import com.metrolist.shared.ui.tv.tvPopupKeys
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.window.Dialog as PlatformDialog
@@ -121,7 +122,7 @@ fun Modifier.popupMotion(interactive: Boolean = true): Modifier {
         alpha = session.alpha.value.coerceIn(0f, 1f)
         scaleX = session.scale.value
         scaleY = session.scale.value
-    }.blockInput(!session.state.acceptsInput || !interactive)
+    }.blockInput(!session.state.acceptsInput || !interactive).tvPopupKeys()
 }
 
 @Composable
@@ -136,6 +137,7 @@ internal fun Modifier.popupWindowBounds(
     var popupScreenOrigin by remember { mutableStateOf<Offset?>(null) }
     val acceptsInput = LocalPopupSession.current?.state?.acceptsInput != false
     return blockInput(!acceptsInput)
+        .tvPopupKeys()
         .resetPopupSource(LocalNavigationContainerState.current)
         .pointerInput(dismissOnClickOutside, onDismissRequest) {
             detectTapGestures { position ->

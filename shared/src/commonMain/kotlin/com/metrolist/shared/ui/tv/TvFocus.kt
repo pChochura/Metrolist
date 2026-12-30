@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -35,16 +37,22 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyInputModifierNode
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.unit.Dp
@@ -54,6 +62,8 @@ import androidx.compose.ui.zIndex
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.theme.contrastRatio
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -150,6 +160,179 @@ fun RequestTvFocus(
             withFrameNanos { }
             focusRequested = runCatching { focusRequester.requestFocus() }.getOrDefault(false)
         }
+    }
+}
+
+/** Whether the platform generated this key press because the key is being held. */
+internal expect val KeyEvent.isHeldRepeat: Boolean
+
+private val KeyEvent.isActivationKey: Boolean
+    get() = key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter
+
+/**
+ * Long-pressing OK opens menus while the key is still held. Its repeats and release belong to that long press,
+ * so they must not activate the menu's first item; a fresh press inside the menu works normally.
+ */
+@Composable
+fun Modifier.ignoreHeldActivationRelease(): Modifier {
+    val pressStarted = remember { BooleanArray(1) }
+    return onPreviewKeyEvent { event ->
+        if (!event.isActivationKey) return@onPreviewKeyEvent false
+        when (event.type) {
+            KeyEventType.KeyDown -> {
+                if (!event.isHeldRepeat) pressStarted[0] = true
+                !pressStarted[0]
+            }
+
+            KeyEventType.KeyUp -> {
+                !pressStarted[0]
+            }
+
+            else -> {
+                false
+            }
+        }
+    }
+}
+
+/** Runs [onLongPress] when OK is held, for controls whose long press is otherwise a touch gesture. */
+@Composable
+fun Modifier.tvLongPress(onLongPress: () -> Unit): Modifier {
+    if (!LocalIsTv.current) return this
+    val held = remember { BooleanArray(1) }
+    return onPreviewKeyEvent { event ->
+        if (!event.isActivationKey) return@onPreviewKeyEvent false
+        if (event.type == KeyEventType.KeyDown && event.isHeldRepeat) {
+            if (!held[0]) onLongPress()
+            held[0] = true
+            true
+        } else {
+            // Swallow the release too, so the hold does not also count as a click.
+            held[0].also { held[0] = false }
+        }
+    }
+}
+
+/**
+ * Keeps the on-screen keyboard closed on TV until OK is pressed on the field, so passing over it does not trap the
+ * arrows. [content] must apply the given modifier to the text field itself.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun TvKeyboardOnPress(content: @Composable (Modifier) -> Unit) {
+    if (!LocalIsTv.current) {
+        content(Modifier)
+        return
+    }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val keyboardRequested = remember { MutableStateFlow(false) }
+    var fieldFocused by remember { mutableStateOf(false) }
+    InterceptPlatformTextInput(
+        interceptor = { request, nextHandler ->
+            keyboardRequested.first { it }
+            nextHandler.startInputMethod(request)
+        },
+    ) {
+        content(
+            Modifier
+                .onFocusChanged {
+                    fieldFocused = it.isFocused
+                    if (!it.isFocused) keyboardRequested.value = false
+                }.onPreviewKeyEvent { event ->
+                    when {
+                        !fieldFocused -> {
+                            false
+                        }
+
+                        event.isActivationKey -> {
+                            if (event.type == KeyEventType.KeyUp) {
+                                keyboardRequested.value = true
+                                keyboardController?.show()
+                            }
+                            true
+                        }
+
+                        // The Material field also moves on key up, so the press that entered it from above would leave it again.
+                        event.key == Key.DirectionDown -> {
+                            if (event.type == KeyEventType.KeyDown) {
+                                val _ = focusManager.moveFocus(FocusDirection.Down)
+                            }
+                            true
+                        }
+
+                        else -> {
+                            false
+                        }
+                    }
+                },
+        )
+    }
+}
+
+/** Remote key handling shared by every dialog, menu and sheet window. */
+@Composable
+internal fun Modifier.tvPopupKeys(): Modifier = if (LocalIsTv.current) ignoreHeldActivationRelease().tvNestedFocusEntry() else this
+
+/**
+ * Lets the forward arrow reach buttons nested inside a focused clickable row, and keeps focus on a row while OK is held.
+ *
+ * Compose only searches siblings for arrow keys, and rows consume the center key that would otherwise enter them.
+ * Unhandled center repeats would also enter the row, so a long press would leave focus on a nested button.
+ * Apply once per window, around its content, so siblings keep priority over nested controls.
+ */
+@Composable
+fun Modifier.tvNestedFocusEntry(): Modifier = if (LocalIsTv.current) this then NestedFocusEntryElement else this
+
+private data object NestedFocusEntryElement : ModifierNodeElement<NestedFocusEntryNode>() {
+    override fun create() = NestedFocusEntryNode()
+
+    override fun update(node: NestedFocusEntryNode) = Unit
+}
+
+/** Reads its locals when a key arrives: dialog modifiers are built in the window behind the dialog and would keep its focus manager. */
+private class NestedFocusEntryNode :
+    Modifier.Node(),
+    KeyInputModifierNode,
+    CompositionLocalConsumerModifierNode {
+    override fun onPreKeyEvent(event: KeyEvent): Boolean = false
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.type != KeyEventType.KeyDown) return false
+        if (event.isActivationKey) return event.isHeldRepeat
+        val isRtl = currentValueOf(LocalLayoutDirection) == LayoutDirection.Rtl
+        if (event.key != if (isRtl) Key.DirectionLeft else Key.DirectionRight) return false
+        val focusManager = currentValueOf(LocalFocusManager)
+        return focusManager.moveFocus(if (isRtl) FocusDirection.Left else FocusDirection.Right) ||
+            focusManager.moveFocus(FocusDirection.Enter)
+    }
+}
+
+/**
+ * Scrolls text that has nothing to focus with up and down, wherever focus is inside this node.
+ * At the edges the keys move focus again, except for down while [hasControlsBelow] is false.
+ */
+@Composable
+fun Modifier.tvScrollKeys(
+    scrollState: ScrollState,
+    hasControlsBelow: Boolean,
+    scrollStep: Dp = 180.dp,
+): Modifier {
+    if (!LocalIsTv.current) return this
+    val scope = rememberCoroutineScope()
+    val scrollStepPx = with(LocalDensity.current) { scrollStep.toPx() }
+    return onPreviewKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        val delta =
+            when (event.key) {
+                Key.DirectionDown -> scrollStepPx
+                Key.DirectionUp -> -scrollStepPx
+                else -> return@onPreviewKeyEvent false
+            }
+        val target = (scrollState.value + delta).toInt().coerceIn(0, scrollState.maxValue)
+        if (target == scrollState.value) return@onPreviewKeyEvent delta > 0 && !hasControlsBelow
+        scope.launch { scrollState.animateScrollTo(target) }
+        true
     }
 }
 

@@ -427,7 +427,8 @@ fun AlbumContent(
                                             }
 
                                             if (paginationContent != null) {
-                                                item(key = "pagination") { paginationContent() }
+                                                // Its own key while loading, so the list does not follow this item below the arriving tracks.
+                                                item(key = if (songs.isEmpty()) "loading" else "pagination") { paginationContent() }
                                             }
                                             if (otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
                                                 item(key = "other_versions_title") {

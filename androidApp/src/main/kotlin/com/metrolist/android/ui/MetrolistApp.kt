@@ -377,6 +377,7 @@ import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.resolveThemeSeedColor
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
+import com.metrolist.shared.ui.tv.tvNestedFocusEntry
 import com.metrolist.shared.ui.utils.LocalContentBackdrop
 import com.metrolist.shared.ui.utils.LocalMouseScrollFactors
 import com.metrolist.shared.ui.utils.contentBackdropSource
@@ -1120,8 +1121,17 @@ fun MetrolistApp(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .then(if (isAndroidTv) Modifier.onFocusChanged { tvAppHasFocus = it.hasFocus }.focusGroup() else Modifier)
-                    .contextMenuAnchor(menuAnchor)
+                    .then(
+                        if (isAndroidTv) {
+                            Modifier
+                                .onFocusChanged {
+                                    tvAppHasFocus = it.hasFocus
+                                }.tvNestedFocusEntry()
+                                .focusGroup()
+                        } else {
+                            Modifier
+                        },
+                    ).contextMenuAnchor(menuAnchor)
                     .drawBehind {
                         val left = horizontalSystemBars.getLeft(this, layoutDirection).toFloat()
                         val right = horizontalSystemBars.getRight(this, layoutDirection).toFloat()
@@ -1726,6 +1736,27 @@ fun MetrolistApp(
                                                     )
                                                 } else {
                                                     TopAppBar(
+                                                        modifier =
+                                                            if (isAndroidTv) {
+                                                                // Its buttons stay focusable while the bar is scrolled away.
+                                                                Modifier
+                                                                    .onFocusChanged {
+                                                                        if (it.hasFocus) {
+                                                                            coroutineScope.launch {
+                                                                                topAppBarScrollBehavior.state.resetHeightOffset()
+                                                                            }
+                                                                        }
+                                                                    }.focusProperties {
+                                                                        // The content also spans the area behind the bar, so "down" would skip it.
+                                                                        onExit = {
+                                                                            if (requestedFocusDirection == FocusDirection.Down) {
+                                                                                contentFocusRequester.requestFocus()
+                                                                            }
+                                                                        }
+                                                                    }.focusGroup()
+                                                            } else {
+                                                                Modifier
+                                                            },
                                                         expandedHeight = TabTopBarHeight,
                                                         navigationIcon = {
                                                         },

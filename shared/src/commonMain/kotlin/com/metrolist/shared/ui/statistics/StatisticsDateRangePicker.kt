@@ -28,7 +28,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.apply
@@ -40,6 +51,7 @@ import com.metrolist.shared.generated.resources.statistics_custom_dates
 import com.metrolist.shared.generated.resources.statistics_date_range
 import com.metrolist.shared.generated.resources.statistics_friday_week
 import com.metrolist.shared.generated.resources.statistics_monday_week
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.theme.LocalPlatformDensity
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
@@ -91,6 +103,8 @@ internal fun StatisticsDateRangePicker(
         } else {
             dayState.selectedDateMillis?.pickerDate()?.let { calendarPeriod?.containing(it) }
         }
+    val isTv = LocalIsTv.current
+    val applyFocusRequester = remember { FocusRequester() }
     val platformDensity = LocalPlatformDensity.current ?: LocalDensity.current
     val calendarTouchTargetScale = minOf(1f, LocalDensity.current.density / platformDensity.density)
     CompositionLocalProvider(
@@ -100,7 +114,7 @@ internal fun StatisticsDateRangePicker(
         DatePickerDialog(
             onDismissRequest = onDismiss,
             confirmButton = {
-                TextButton(enabled = selection != null, onClick = {
+                TextButton(modifier = Modifier.focusRequester(applyFocusRequester), enabled = selection != null, onClick = {
                     selection?.let(onSelected)
                     onDismiss()
                 }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.apply)) }
@@ -129,9 +143,25 @@ internal fun StatisticsDateRangePicker(
                 )
                 if (calendarPeriod == null) {
                     val dateFormatter = remember { DatePickerDefaults.dateFormatter() }
+                    val focusManager = LocalFocusManager.current
+                    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                    // The calendar lists every month, so a remote cannot get below it; moving past the last weekday goes to Apply.
+                    val calendarKeys =
+                        if (isTv) {
+                            Modifier.onKeyEvent { event ->
+                                event.type == KeyEventType.KeyDown &&
+                                    event.key == (if (isRtl) Key.DirectionLeft else Key.DirectionRight) &&
+                                    (
+                                        focusManager.moveFocus(if (isRtl) FocusDirection.Left else FocusDirection.Right) ||
+                                            applyFocusRequester.requestFocus()
+                                    )
+                            }
+                        } else {
+                            Modifier
+                        }
                     DateRangePicker(
                         state = rangeState,
-                        modifier = Modifier.height(400.dp),
+                        modifier = Modifier.height(400.dp).then(calendarKeys),
                         dateFormatter = dateFormatter,
                         title = {
                             DateRangePickerDefaults.DateRangePickerTitle(

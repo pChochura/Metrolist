@@ -41,6 +41,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -74,6 +76,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.theme.dimmed
+import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -130,6 +133,10 @@ fun LyricsOffsetEditor(
         val value = textFieldState.text.toString().toIntOrNull() ?: offsetMs
         setOffset((value.toLong() + delta).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
     }
+
+    // Opened over the player, the editor is far from the button that opened it.
+    val initialFocusRequester = remember { FocusRequester() }
+    RequestTvFocus(initialFocusRequester, enabled = onDone != null)
 
     val buttonColors =
         IconButtonDefaults.filledTonalIconButtonColors(
@@ -274,7 +281,7 @@ fun LyricsOffsetEditor(
                 onClick = { adjustOffset(OFFSET_STEP_MS) },
                 colors = buttonColors,
                 shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(56.dp).focusRequester(initialFocusRequester),
             ) {
                 Icon(MetrolistIcons.Filled.Add, contentDescription = stringResource(Res.string.lyrics_offset_increase, OFFSET_STEP_MS))
             }

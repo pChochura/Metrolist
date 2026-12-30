@@ -211,6 +211,8 @@ fun BottomSheet(
     morphCollapsedContainer: Boolean = false,
     backHandlerEnabled: Boolean = true,
     predictiveBack: Boolean = false,
+    // Side panels leave the content beside them reachable, so arrow keys may move out of the expanded sheet.
+    trapFocus: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -441,7 +443,7 @@ fun BottomSheet(
                         }.fillMaxSize()
                         .focusProperties {
                             onEnter = { if (!state.isExpanded) cancelFocusChange() }
-                            onExit = { if (state.isExpanded) cancelFocusChange() }
+                            onExit = { if (trapFocus && state.isExpanded) cancelFocusChange() }
                         }.focusGroup()
                         .graphicsLayer {
                             val currentAlpha = expandedAlpha(state.progress).coerceIn(0f, 1f)
@@ -537,6 +539,9 @@ class BottomSheetState(
     internal var isDragging by mutableStateOf(false)
 
     val isSettledExpanded by derivedStateOf { value == expandedBound && !isDragging && !animatable.isRunning }
+
+    /** Closing can overshoot the collapsed bound and stop at the dismissed one. */
+    val isSettledClosed by derivedStateOf { (isCollapsed || isDismissed) && !isDragging && !animatable.isRunning }
 
     internal val acceptsInput by derivedStateOf { bottomSheetAcceptsInput(targetAnchor, isSettledExpanded, isDragging) }
 

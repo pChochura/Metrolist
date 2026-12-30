@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.clear_search
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.tv.TvKeyboardOnPress
 import org.jetbrains.compose.resources.stringResource
 
 /** Always-editable search field for a page or sheet; a collapsed SearchBar would disable the keyboard. */
@@ -68,21 +69,23 @@ fun InlineSearchField(
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
-        SearchBarDefaults.InputField(
-            textFieldState = textFieldState,
-            searchBarState = searchBarState,
-            onSearch = { if (onSearch != null) onSearch(textFieldState.text.toString()) else focusManager.clearFocus() },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            leadingIcon = { Icon(MetrolistIcons.Default.Search, contentDescription = null) },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { onQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(MetrolistIcons.Default.Clear, contentDescription = stringResource(Res.string.clear_search))
+        TvKeyboardOnPress { fieldModifier ->
+            SearchBarDefaults.InputField(
+                textFieldState = textFieldState,
+                searchBarState = searchBarState,
+                onSearch = { if (onSearch != null) onSearch(textFieldState.text.toString()) else focusManager.clearFocus() },
+                modifier = fieldModifier.fillMaxWidth(),
+                placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(MetrolistIcons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
+                            Icon(MetrolistIcons.Default.Clear, contentDescription = stringResource(Res.string.clear_search))
+                        }
                     }
-                }
-            },
-            colors = colors.inputFieldColors,
-        )
+                },
+                colors = colors.inputFieldColors,
+            )
+        }
     }
 }

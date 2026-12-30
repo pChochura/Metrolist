@@ -127,6 +127,7 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.components.FocusedLinkStyle
 import com.metrolist.shared.ui.components.lyrics.words.LocalLyricsAnimationVisible
 import com.metrolist.shared.ui.components.lyrics.words.LyricsAnimationStyle
 import com.metrolist.shared.ui.components.lyrics.words.withLyricsMotion
@@ -361,7 +362,7 @@ fun LyricsView(
                         val providerStart = providerText.lastIndexOf(provider.orEmpty())
                         if (providerStart >= 0 && providerUrl != null) {
                             addLink(
-                                LinkAnnotation.Url(providerUrl, TextLinkStyles()),
+                                LinkAnnotation.Url(providerUrl, TextLinkStyles(focusedStyle = FocusedLinkStyle)),
                                 providerStart,
                                 providerStart + provider.orEmpty().length,
                             )
@@ -373,7 +374,11 @@ fun LyricsView(
                     val curatorOffset = curatedByText.indexOf(curator)
                     val curatorStart = if (curatorOffset >= 0) curatedByStart + curatorOffset else -1
                     if (curatorStart >= 0 && lyricsCuratorUrl != null) {
-                        addLink(LinkAnnotation.Url(lyricsCuratorUrl, TextLinkStyles()), curatorStart, curatorStart + curator.length)
+                        addLink(
+                            LinkAnnotation.Url(lyricsCuratorUrl, TextLinkStyles(focusedStyle = FocusedLinkStyle)),
+                            curatorStart,
+                            curatorStart + curator.length,
+                        )
                     }
                 }
             }
@@ -1639,7 +1644,10 @@ fun LyricsView(
                                                                 append(providerText)
                                                                 if (providerStart >= 0 && providerUrl != null) {
                                                                     addLink(
-                                                                        LinkAnnotation.Url(providerUrl, TextLinkStyles()),
+                                                                        LinkAnnotation.Url(
+                                                                            providerUrl,
+                                                                            TextLinkStyles(focusedStyle = FocusedLinkStyle),
+                                                                        ),
                                                                         providerStart,
                                                                         providerStart + listItem.name.length,
                                                                     )

@@ -126,14 +126,19 @@ internal fun PlayerBottomControls(
         modifier =
             modifier
                 .fillMaxWidth()
-                .focusProperties { canFocus = false }
-                .clickable(
-                    enabled = showQueueHandle,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        hapticManager.perform(HapticEvent.PRESS)
-                        onOpenQueue()
+                .then(
+                    // Without the clickable's own focus target, canFocus would apply to every button inside.
+                    if (showQueueHandle) {
+                        Modifier.focusProperties { canFocus = false }.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {
+                                hapticManager.perform(HapticEvent.PRESS)
+                                onOpenQueue()
+                            },
+                        )
+                    } else {
+                        Modifier
                     },
                 ).padding(bottom = navigationBarBottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally,

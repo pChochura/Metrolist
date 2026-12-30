@@ -192,6 +192,7 @@ import com.metrolist.shared.ui.statistics.epochRange
 import com.metrolist.shared.ui.statistics.rememberStatisticsFormatter
 import com.metrolist.shared.ui.statistics.statisticsDateRangeLabel
 import com.metrolist.shared.ui.theme.rememberAppMotionScheme
+import com.metrolist.shared.ui.tv.tvScrollKeys
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.ui.utils.smoothWheelScroll
@@ -846,7 +847,12 @@ private fun WrappedReport(
     val topInset = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     val bottomInset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() } + bottomContentPadding
     CompositionLocalProvider(LocalContentColor provides foreground) {
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                // Only the last chapter has a control, the share button.
+                .tvScrollKeys(pageScroll, hasControlsBelow = pager.settledPage == chapters.lastIndex),
+        ) {
             WrappedBackdrop(
                 chapters,
                 { pager.currentPage + pager.currentPageOffsetFraction },

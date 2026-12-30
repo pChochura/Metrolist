@@ -124,6 +124,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.displayTitle
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AiBadge
 import com.metrolist.shared.ui.components.AlbumStatusBadges
 import com.metrolist.shared.ui.components.AlertDialog
@@ -805,7 +806,7 @@ private fun SearchSuggestionsList(
                             shape = searchListItemShape(index, recommendedItems.size),
                             onClick = { onItemClick(item) },
                             onLongClick = { onItemLongClick(item) },
-                            onMenuClick = if (isDesktop && item is SongItem) ({ onItemLongClick(item) }) else null,
+                            onMenuClick = if ((isDesktop && item is SongItem) || LocalIsTv.current) ({ onItemLongClick(item) }) else null,
                         )
                     }
                 }
@@ -1333,10 +1334,14 @@ private fun TopResultCard(
                                     .weight(0.45f)
                                     .fillMaxHeight()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        CollectionPreviews.record(mainItem)
-                                        onItemClick(mainItem)
-                                    }.padding(24.dp),
+                                    .tvRowActions()
+                                    .combinedClickable(
+                                        onClick = {
+                                            CollectionPreviews.record(mainItem)
+                                            onItemClick(mainItem)
+                                        },
+                                        onLongClick = { onItemLongClick(mainItem) },
+                                    ).padding(24.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
@@ -1486,10 +1491,13 @@ private fun TopResultCard(
                                         .heightIn(min = 72.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .tvRowActions()
-                                        .clickable {
-                                            CollectionPreviews.record(mainItem)
-                                            onItemClick(mainItem)
-                                        }.onSecondaryClick { onItemLongClick(mainItem) }
+                                        .combinedClickable(
+                                            onClick = {
+                                                CollectionPreviews.record(mainItem)
+                                                onItemClick(mainItem)
+                                            },
+                                            onLongClick = { onItemLongClick(mainItem) },
+                                        ).onSecondaryClick { onItemLongClick(mainItem) }
                                         .padding(horizontal = 8.dp, vertical = 8.dp),
                             ) {
                                 Box(
@@ -1572,8 +1580,10 @@ private fun TopResultCard(
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(LocalSwipeRowColor.current)
                                             .tvRowActions()
-                                            .clickable { onItemClick(mainItem) }
-                                            .onSecondaryClick { onItemLongClick(mainItem) }
+                                            .combinedClickable(
+                                                onClick = { onItemClick(mainItem) },
+                                                onLongClick = { onItemLongClick(mainItem) },
+                                            ).onSecondaryClick { onItemLongClick(mainItem) }
                                             .padding(horizontal = 8.dp, vertical = 16.dp),
                                 ) {
                                     Box(
@@ -1829,7 +1839,7 @@ private fun TopResultItem(
                 .clip(RoundedCornerShape(12.dp))
                 .background(LocalSwipeRowColor.current)
                 .tvRowActions()
-                .clickable(onClick = onClick)
+                .combinedClickable(onClick = onClick, onLongClick = onMenuClick)
                 .onSecondaryClick(onMenuClick)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

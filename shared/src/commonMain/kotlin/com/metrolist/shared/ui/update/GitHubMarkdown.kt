@@ -7,6 +7,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
@@ -39,6 +43,11 @@ fun GitHubMarkdown(
                 h4 = MaterialTheme.typography.titleMedium,
                 h5 = MaterialTheme.typography.titleSmall,
                 h6 = MaterialTheme.typography.bodyLarge,
+                textLink =
+                    TextLinkStyles(
+                        style = SpanStyle(fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline),
+                        focusedStyle = SpanStyle(background = MaterialTheme.colorScheme.primaryContainer),
+                    ),
             ),
     )
 }
