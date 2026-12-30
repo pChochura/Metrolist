@@ -4,7 +4,6 @@ package com.metrolist.shared.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -2111,7 +2110,7 @@ private fun ArtistCompactSongColumn(
                                 .background(colors.container)
                                 .currentSongSemantics(isCurrent, isSongPlaying)
                                 .tvRowActions()
-                                .clickable { onSongClick(song) }
+                                .combinedClickable(onClick = { onSongClick(song) }, onLongClick = { onSongMenu(song) })
                                 .onSecondaryClick { onSongMenu(song) }
                                 .padding(horizontal = 6.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -2285,7 +2284,7 @@ private fun ArtistSongListItem(
                 .background(colors.container)
                 .currentSongSemantics(isCurrent, isPlaying)
                 .tvRowActions()
-                .clickable(onClick = onClick)
+                .combinedClickable(onClick = onClick, onLongClick = onMenuClick)
                 .onSecondaryClick(onMenuClick)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

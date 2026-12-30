@@ -49,6 +49,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -355,7 +357,12 @@ fun HomeScreen(
                             // Disabling the button while it refreshes would drop the remote's focus.
                             onClick = { if (!showTopRefreshIndicator) refreshHome() },
                             enabled = rootActive,
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                            modifier =
+                                Modifier
+                                    .padding(
+                                        horizontal = 24.dp,
+                                        vertical = 8.dp,
+                                    ).focusProperties { end = FocusRequester.Cancel },
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(stringResource(if (showTopRefreshIndicator) Res.string.refreshing else Res.string.refresh))

@@ -59,6 +59,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -160,6 +163,7 @@ import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.player.staticConnectedLeadingButtonShapes
 import com.metrolist.shared.ui.player.staticConnectedTrailingButtonShapes
 import com.metrolist.shared.ui.theme.slideMotion
+import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -291,7 +295,10 @@ fun LibraryContent(
     downloadedItems: List<SongItem> = emptyList(),
     downloadedAlbums: List<AlbumItem> = emptyList(),
     downloadedCollectionSongIds: Map<String, List<String>> = emptyMap(),
+    focusFilter: LibraryFilter? = null,
+    onFocusFilterFocused: () -> Unit = {},
 ) {
+    var focusGridToggle by remember { mutableStateOf(false) }
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
     val rootActive = LocalRootContentActive.current
@@ -614,7 +621,14 @@ fun LibraryContent(
                                 isSearchOpen = isSearchOpen,
                                 onSearchToggle = toggleSearch,
                                 onFilterChange = onFilterChange,
-                                onGridViewChange = onGridViewChange,
+                                onGridViewChange = {
+                                    focusGridToggle = it != isGridView
+                                    onGridViewChange(it)
+                                },
+                                focusFilter = focusFilter.takeIf { layout == currentLayout },
+                                onFocusFilterFocused = onFocusFilterFocused,
+                                focusGridToggle = focusGridToggle && layout == currentLayout,
+                                onGridToggleFocused = { focusGridToggle = false },
                             )
                         }
                         if (onSearchQueryChange != null) {
@@ -826,7 +840,13 @@ private fun LibraryHeader(
     onSearchToggle: () -> Unit,
     onFilterChange: (LibraryFilter?) -> Unit,
     onGridViewChange: (Boolean) -> Unit,
+    focusFilter: LibraryFilter?,
+    onFocusFilterFocused: () -> Unit,
+    focusGridToggle: Boolean,
+    onGridToggleFocused: () -> Unit,
 ) {
+    val gridToggleFocusRequester = remember { FocusRequester() }
+    RequestTvFocus(gridToggleFocusRequester, enabled = focusGridToggle)
     var gridSizeExpanded by remember { mutableStateOf(false) }
     var gridSizeMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
@@ -854,6 +874,8 @@ private fun LibraryHeader(
             selectedOption = visibleFilter,
             onSelectionChange = onFilterChange,
             label = { text.filterLabels.getValue(it) },
+            focusOption = focusFilter,
+            onFocusOptionFocused = onFocusFilterFocused,
             modifier = Modifier.padding(top = 1.dp),
             contentPadding = PaddingValues(horizontal = 2.dp),
             trailingContent = {
@@ -972,7 +994,19 @@ private fun LibraryHeader(
                                 checked = isGridView == grid,
                                 interactionSource = interactionSource,
                                 onCheckedChange = { onGridViewChange(grid) },
-                                modifier = Modifier.size(40.dp).animateWidth(interactionSource, 12.dp).tvFocusHighlight(shapes.shape),
+                                modifier =
+                                    Modifier
+                                        .then(
+                                            if (focusGridToggle && isGridView == grid) {
+                                                Modifier
+                                                    .focusRequester(gridToggleFocusRequester)
+                                                    .onFocusChanged { if (it.isFocused) onGridToggleFocused() }
+                                            } else {
+                                                Modifier
+                                            },
+                                        ).size(40.dp)
+                                        .animateWidth(interactionSource, 12.dp)
+                                        .tvFocusHighlight(shapes.shape),
                                 shapes = shapes,
                                 contentPadding = PaddingValues(0.dp),
                             ) {

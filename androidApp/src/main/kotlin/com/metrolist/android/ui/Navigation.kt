@@ -171,6 +171,8 @@ fun MetrolistNavigationScaffold(
                             },
                         )
                 }.navigationLongPress(
+                    // The long press leaves this screen, so its release may never arrive.
+                    onKeyPressStart = { suppressSearchClick = false },
                     onLongPress = {
                         suppressSearchClick = true
                         hapticManager.perform(HapticEvent.LONG_PRESS)
@@ -266,6 +268,7 @@ private fun visibleNavigationItems(): List<Screen> =
     }
 
 private fun Modifier.navigationLongPress(
+    onKeyPressStart: () -> Unit,
     onLongPress: () -> Unit,
     onLongPressRelease: () -> Unit,
 ): Modifier {
@@ -287,6 +290,10 @@ private fun Modifier.navigationLongPress(
     }.onPreviewKeyEvent { event ->
         val isActivationKey = event.key == Key.DirectionCenter || event.key == Key.Enter
         if (!isActivationKey) return@onPreviewKeyEvent false
+        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+            keyLongPressHandled = false
+            onKeyPressStart()
+        }
         if (event.type == KeyEventType.KeyUp && keyLongPressHandled) {
             keyLongPressHandled = false
             onLongPressRelease()

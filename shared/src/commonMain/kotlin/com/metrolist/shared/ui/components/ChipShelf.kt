@@ -17,9 +17,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -31,12 +35,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
+import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
 
 private val ChipShelfHeight = 48.dp
 
+/**
+ * On TV, the [focusOption] chip takes focus when it appears and then calls [onFocusOptionFocused]. Use it when choosing
+ * a chip rebuilds the shelf, which would otherwise drop focus.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> ChipShelf(
@@ -53,7 +62,11 @@ fun <T> ChipShelf(
     leadingContent: (@Composable () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
     trailingContent: (@Composable () -> Unit)? = null,
+    focusOption: T? = null,
+    onFocusOptionFocused: () -> Unit = {},
 ) {
+    val optionFocusRequester = remember(focusOption) { FocusRequester() }
+    RequestTvFocus(optionFocusRequester, enabled = focusOption != null)
     Row(
         modifier =
             modifier
@@ -92,6 +105,12 @@ fun <T> ChipShelf(
                         if (selected && !selectionRequired) null else option,
                     )
                 },
+                modifier =
+                    if (focusOption != null && option == focusOption) {
+                        Modifier.focusRequester(optionFocusRequester).onFocusChanged { if (it.isFocused) onFocusOptionFocused() }
+                    } else {
+                        Modifier
+                    },
             )
         }
         trailingContent?.invoke()
@@ -104,13 +123,14 @@ private fun ShelfChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val chipDescription = stringResource(Res.string.chip_content_description, text)
     ExpressiveFilterChip(
         selected = selected,
         onClick = onClick,
         modifier =
-            Modifier.clearAndSetSemantics {
+            modifier.clearAndSetSemantics {
                 contentDescription = chipDescription
                 role = Role.Button
                 this.selected = selected

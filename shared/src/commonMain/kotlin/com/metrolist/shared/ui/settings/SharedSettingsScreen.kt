@@ -131,6 +131,7 @@ import com.metrolist.shared.ui.navigation.rememberHingeSplitState
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.theme.resizeMotion
+import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.ui.utils.segmentedGroupShape
@@ -197,6 +198,8 @@ internal fun SharedSettingsRegistryScreen(
         mutableStateOf(host.initialPage?.let { listOf(it.name) }.orEmpty())
     }
     var highlightedItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusDetailPane by remember { mutableStateOf(false) }
+    var closedPageId by remember { mutableStateOf<SettingsPageId?>(null) }
     val registry = registryFactory(settingsRevision)
     LaunchedEffect(host.initialPage, registry) {
         val initialPage = host.initialPage
@@ -229,9 +232,12 @@ internal fun SharedSettingsRegistryScreen(
 
     fun closePage() {
         highlightedItemId = null
+        focusDetailPane = true
+        closedPageId = selectedPageId
         pageStack = pageStack.dropLast(1)
     }
 
+    val isTv = LocalIsTv.current
     var containerWidth by remember { mutableIntStateOf(0) }
     val hingeSplit = rememberHingeSplitState()
     val expanded =
@@ -265,8 +271,12 @@ internal fun SharedSettingsRegistryScreen(
                         selectedPageId = registry.pages.firstOrNull { it.id.name == pageStack.firstOrNull() }?.id ?: detailPageId,
                         updateAvailable = host.updateAvailable,
                         bottomContentPadding = host.bottomContentPadding,
-                        onPageSelected = { openPage(it) },
+                        onPageSelected = {
+                            focusDetailPane = false
+                            openPage(it)
+                        },
                         onSearchResultSelected = { pageId, itemId ->
+                            focusDetailPane = false
                             openPage(pageId, highlightedId = itemId)
                         },
                         modifier = Modifier.fillMaxSize(),
@@ -321,15 +331,28 @@ internal fun SharedSettingsRegistryScreen(
                                 onBack = ::closePage,
                                 modifier = Modifier.fillMaxSize(),
                             ) { pageId ->
-                                Box(Modifier.fillMaxSize()) {
+                                val paneFocusRequester = remember { FocusRequester() }
+                                val paneFocus = if (isTv) Modifier.focusRequester(paneFocusRequester).focusGroup() else Modifier
+                                Box(Modifier.fillMaxSize().then(paneFocus)) {
                                     pageId?.let(registry::get)?.let { page ->
+                                        val takesFocus = focusDetailPane && page.id == detailPageId
+                                        val returnDestination =
+                                            closedPageId?.takeIf { closed ->
+                                                takesFocus && page.groups.any { group -> group.items.any { it.destination == closed } }
+                                            }
+                                        RequestTvFocus(paneFocusRequester, enabled = takesFocus && returnDestination == null)
                                         SettingsDetailPane(
                                             page = page,
                                             listState = pageListStates.getValue(page.id),
                                             host = host,
                                             onBack = ::closePage,
                                             highlightedItemId = highlightedItemId,
-                                            onNavigate = { openPage(it, parentPageId = page.id) },
+                                            returnDestination = returnDestination,
+                                            onNavigate = {
+                                                focusDetailPane = true
+                                                closedPageId = null
+                                                openPage(it, parentPageId = page.id)
+                                            },
                                             onSettingValueChanged = { settingsRevision++ },
                                         )
                                     }
@@ -724,6 +747,7 @@ private fun SettingsDetailPane(
     host: SharedSettingsHost,
     onBack: () -> Unit,
     highlightedItemId: String?,
+    returnDestination: SettingsPageId?,
     onNavigate: (SettingsPageId) -> Unit,
     onSettingValueChanged: () -> Unit,
 ) {
@@ -742,6 +766,7 @@ private fun SettingsDetailPane(
             listState = listState,
             lyricsPreview = host.lyricsPreview,
             highlightedItemId = highlightedItemId,
+            returnDestination = returnDestination,
             onNavigate = onNavigate,
             onSettingValueChanged = onSettingValueChanged,
             contentPadding = PaddingValues(top = 28.dp, bottom = 28.dp + host.bottomContentPadding),
@@ -760,7 +785,10 @@ private fun SettingsPageList(
     onSettingValueChanged: () -> Unit,
     contentPadding: PaddingValues,
     onRefresh: (() -> Unit)? = null,
+    returnDestination: SettingsPageId? = null,
 ) {
+    val returnFocusRequester = remember { FocusRequester() }
+    RequestTvFocus(returnFocusRequester, enabled = returnDestination != null)
     var dialogItem by remember { mutableStateOf<SettingsItemRegistration?>(null) }
     val groups = page.groups.filter { it.items.isNotEmpty() }
     val mainSwitch =
@@ -833,7 +861,13 @@ private fun SettingsPageList(
                     ) {
                         Box(
                             Modifier
-                                .padding(horizontal = 16.dp)
+                                .then(
+                                    if (returnDestination != null && item.destination == returnDestination) {
+                                        Modifier.focusRequester(returnFocusRequester).focusGroup()
+                                    } else {
+                                        Modifier
+                                    },
+                                ).padding(horizontal = 16.dp)
                                 .padding(bottom = if (index == group.items.lastIndex) 0.dp else 4.dp),
                         ) {
                             SettingsItemRow(

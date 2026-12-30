@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -91,6 +93,7 @@ fun SectionTitle(
 ) {
     val titleStyle = if (isWide) MaterialTheme.typography.headlineMediumEmphasized else MaterialTheme.typography.headlineSmallEmphasized
     val rowHeight = if (isWide || label != null) 60.dp else 50.dp
+    val isTv = LocalIsTv.current
 
     Row(
         modifier =
@@ -99,8 +102,10 @@ fun SectionTitle(
                 .heightIn(min = rowHeight)
                 .then(
                     if (onClick != null) {
-                        val focusRingGap = if (LocalIsTv.current) 12.dp else 0.dp
+                        val focusRingGap = if (isTv) 12.dp else 0.dp
+                        // The header spans the row, so "right" would only find the top bar.
                         Modifier
+                            .focusProperties { if (isTv) end = FocusRequester.Cancel }
                             .widenBy(focusRingGap)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -69,6 +70,7 @@ fun ExpandableText(
                                 addLink(
                                     LinkAnnotation.Clickable(
                                         tag = segment.url,
+                                        styles = TextLinkStyles(focusedStyle = FocusedLinkStyle),
                                         linkInteractionListener = {
                                             openUrl(segment.url)
                                         },

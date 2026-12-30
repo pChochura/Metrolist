@@ -37,6 +37,8 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.LocalIsTv
@@ -52,6 +54,9 @@ private val FocusRingRippleTheme =
             innerStrokeWidth = 2.dp,
         ),
     )
+
+/** Marks the text link that has keyboard or remote focus, since links draw no focus indication themselves. */
+internal val FocusedLinkStyle = SpanStyle(textDecoration = TextDecoration.Underline)
 
 @Composable
 fun FocusOutlineProvider(

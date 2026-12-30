@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.window.PopupProperties
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
+import com.metrolist.shared.ui.tv.tvPopupKeys
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
 import androidx.compose.material3.DropdownMenuPopup as MaterialDropdownMenuPopup
 
@@ -41,7 +42,7 @@ fun DropdownMenu(
     MaterialDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.tvPopupKeys(),
         offset = offset,
         scrollState = scrollState,
         properties = properties,
@@ -69,7 +70,7 @@ fun DropdownMenuPopup(
     MaterialDropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.tvPopupKeys(),
         popupPositionProvider = popupPositionProvider,
         properties = properties,
     ) {

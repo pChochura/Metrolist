@@ -461,7 +461,9 @@ fun LibraryScreen(
         }
     }
 
+    var focusFilter by remember { mutableStateOf<LibraryFilter?>(null) }
     val onFilterChange: (LibraryFilter?) -> Unit = {
+        focusFilter = it ?: selectedFilter
         selectedFilter = it
         if (it != LibraryFilter.PODCASTS) lastRegularLibraryFilter = it
         Settings.shared.libraryFilter =
@@ -500,6 +502,8 @@ fun LibraryScreen(
                         selectedOption = selectedFilter,
                         onSelectionChange = onFilterChange,
                         label = { text.filterLabels.getValue(it) },
+                        focusOption = focusFilter.takeIf { selectedFilter == LibraryFilter.PODCASTS },
+                        onFocusOptionFocused = { focusFilter = null },
                         modifier = Modifier.padding(top = 1.dp),
                         trailingContent = {
                             PodcastLibraryTabChips(
@@ -535,6 +539,8 @@ fun LibraryScreen(
                     manualOrder = manualOrder,
                     topPadding = topPadding,
                     onFilterChange = onFilterChange,
+                    focusFilter = focusFilter.takeIf { selectedFilter != LibraryFilter.PODCASTS },
+                    onFocusFilterFocused = { focusFilter = null },
                     onGridViewChange = {
                         Settings.shared.setLibraryGridView(regularGridFilter, it)
                     },

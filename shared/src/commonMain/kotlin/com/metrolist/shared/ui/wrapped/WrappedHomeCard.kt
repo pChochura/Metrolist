@@ -3,6 +3,7 @@
 package com.metrolist.shared.ui.wrapped
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,14 +29,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.wrapped_home_body
 import com.metrolist.shared.generated.resources.wrapped_home_card_dismissed
 import com.metrolist.shared.generated.resources.wrapped_home_title
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.LocalPlaybackController
@@ -74,17 +80,19 @@ fun WrappedHomeCard(
         remember {
             SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold = { it * 0.4f })
         }
+    val dismiss = {
+        Settings.shared.wrappedCardDismissedYear = today.year
+        dismissed = true
+        onDismissed(message)
+    }
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
         backgroundContent = {},
-        onDismiss = {
-            Settings.shared.wrappedCardDismissedYear = today.year
-            dismissed = true
-            onDismissed(message)
-        },
+        onDismiss = { dismiss() },
     ) {
-        WrappedHomeCardContent(today.year.toString(), onClick)
+        // A remote cannot swipe.
+        WrappedHomeCardContent(today.year.toString(), onClick, onLongClick = if (LocalIsTv.current) dismiss else null)
     }
 }
 
@@ -92,6 +100,7 @@ fun WrappedHomeCard(
 private fun WrappedHomeCardContent(
     year: String,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
 ) {
     val c = MaterialTheme.colorScheme
     val dark = c.surface.luminance() < 0.5f
@@ -104,10 +113,20 @@ private fun WrappedHomeCardContent(
         .collectAsState(playback.state.value.isPlaying)
     // Spins like current-song artwork: every step repaints the whole window, so an idle Home stays still.
     val turn = rememberArtworkShapeRotation(spinning = isPlaying, motionEnabled = wrappedMotionEnabled())
+    val shape = RoundedCornerShape(28.dp)
     Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .focusOutline(shape)
+                .clip(shape)
+                .combinedClickable(
+                    onLongClickLabel = onLongClick?.let { stringResource(Res.string.dismiss) },
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                ),
+        shape = shape,
         color = container,
         contentColor = content,
     ) {

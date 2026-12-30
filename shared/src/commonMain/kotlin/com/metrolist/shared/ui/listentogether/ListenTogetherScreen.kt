@@ -283,6 +283,7 @@ import com.metrolist.shared.ui.settings.integrationStatus
 import com.metrolist.shared.ui.settings.settingsPageSubtitle
 import com.metrolist.shared.ui.tv.tvFloatingButton
 import com.metrolist.shared.ui.tv.tvFocusHighlight
+import com.metrolist.shared.ui.tv.tvLongPress
 import com.metrolist.shared.ui.tv.tvRowActions
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
@@ -1607,6 +1608,7 @@ private fun ListenTogetherRoomScreen(
                 modifier =
                     Modifier
                         .tvFocusHighlight(CircleShape)
+                        .tvLongPress(shareParty)
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {

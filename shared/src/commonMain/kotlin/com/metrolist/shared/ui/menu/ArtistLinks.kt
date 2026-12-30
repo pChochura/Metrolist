@@ -10,8 +10,9 @@ import androidx.compose.ui.text.withLink
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.components.CollectionPreviews
+import com.metrolist.shared.ui.components.FocusedLinkStyle
 
-private val NoLinkStyle = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.None))
+private val NoLinkStyle = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.None), focusedStyle = FocusedLinkStyle)
 
 fun artistLinksText(
     artists: List<ArtistTiny>,

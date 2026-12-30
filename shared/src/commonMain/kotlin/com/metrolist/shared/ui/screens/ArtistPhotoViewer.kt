@@ -19,6 +19,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -70,6 +71,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -82,12 +86,19 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import coil3.ImageLoader
@@ -122,6 +133,7 @@ import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.saved
 import com.metrolist.shared.generated.resources.share
+import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
@@ -136,6 +148,8 @@ import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.expressiveNavigationElement
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.statistics.StatisticsFormatter
+import com.metrolist.shared.ui.tv.RequestTvFocus
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.LocalMouseScrollFactors
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.Logger
@@ -392,6 +406,35 @@ fun SharedTransitionScope.ArtistPhotoViewer(
     val dragging by pagerState.interactionSource.collectIsDraggedAsState()
     val pageButtons = LocalMouseScrollFactors.current != null && settled && !zoomed && !dragging
 
+    fun showPage(page: Int) {
+        scope.launch { pagerState.animateScrollToPage(page) }
+    }
+
+    // On TV the photo itself holds focus and left and right change it, so the page buttons are only hints.
+    val isTv = LocalIsTv.current
+    val photoFocusRequester = remember { FocusRequester() }
+    RequestTvFocus(photoFocusRequester, enabled = settled)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val photoFocus =
+        if (isTv) {
+            Modifier
+                .focusRequester(photoFocusRequester)
+                .tvFocusHighlight(MaterialTheme.shapes.large, outlined = true)
+                .onKeyEvent { event ->
+                    val step =
+                        when (event.key) {
+                            Key.DirectionLeft -> if (isRtl) 1 else -1
+                            Key.DirectionRight -> if (isRtl) -1 else 1
+                            else -> return@onKeyEvent false
+                        }
+                    val page = pagerState.targetPage + step
+                    if (event.type == KeyEventType.KeyDown && page in photos.indices) showPage(page)
+                    true
+                }.focusable()
+        } else {
+            Modifier
+        }
+
     BoxWithConstraints(Modifier.fillMaxSize().blockInput(!settled)) {
         val detailsMaxHeight = maxHeight * 0.45f
         Box(
@@ -414,11 +457,11 @@ fun SharedTransitionScope.ArtistPhotoViewer(
                         )
                     },
             )
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(photoFocus)) {
                 key(photos) {
                     HorizontalPager(
                         state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().focusProperties { canFocus = !isTv },
                         userScrollEnabled = !zoomed && settled,
                         pageSpacing = 16.dp,
                         key = { photos.getOrNull(it)?.url ?: it },
@@ -447,15 +490,15 @@ fun SharedTransitionScope.ArtistPhotoViewer(
                     visible = pageButtons && pagerState.currentPage > 0,
                     icon = MetrolistIcons.Filled.ChevronLeft,
                     label = stringResource(Res.string.previous),
-                    modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp),
-                    onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                    modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp).focusProperties { canFocus = !isTv },
+                    onClick = { showPage(pagerState.currentPage - 1) },
                 )
                 ViewerPageButton(
                     visible = pageButtons && pagerState.currentPage < photos.lastIndex,
                     icon = MetrolistIcons.Filled.ChevronRight,
                     label = stringResource(Res.string.next),
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(horizontal = 12.dp),
-                    onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(horizontal = 12.dp).focusProperties { canFocus = !isTv },
+                    onClick = { showPage(pagerState.currentPage + 1) },
                 )
             }
             Crossfade(

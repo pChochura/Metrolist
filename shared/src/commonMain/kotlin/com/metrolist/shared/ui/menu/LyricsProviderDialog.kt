@@ -83,6 +83,7 @@ import com.metrolist.shared.ui.components.loadingShimmer
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.theme.resizeMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
+import com.metrolist.shared.ui.tv.tvRowActions
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.formatDuration
 import org.jetbrains.compose.resources.stringResource
@@ -139,6 +140,7 @@ fun LyricsProviderDialog(
                                             Modifier
                                                 .fillMaxWidth()
                                                 .tvFocusHighlight(outlined = true)
+                                                .tvRowActions()
                                                 .clickable { search.toggle(group.provider) }
                                                 .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -206,6 +208,7 @@ private fun LyricsResultCard(
                 .fillMaxWidth()
                 .animateContentSize(resizeMotion())
                 .tvFocusHighlight(outlined = true)
+                .tvRowActions()
                 .clickable(onClick = onSelect)
                 .padding(12.dp),
         ) {

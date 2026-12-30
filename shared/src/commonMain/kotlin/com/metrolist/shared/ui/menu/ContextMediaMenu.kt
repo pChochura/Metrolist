@@ -52,7 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyInputModifierNode
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -214,6 +216,7 @@ fun Modifier.artworkMenuActions(
     }.onSecondaryClick(onShowMenu)
 }
 
+/** Opens a menu from a secondary click, or from the remote's menu key where no cursor menu handles it. */
 fun Modifier.onSecondaryClick(onClick: (() -> Unit)?): Modifier =
     if (onClick == null) {
         this
@@ -242,8 +245,17 @@ private class SecondaryClickElement(
 private class SecondaryClickNode(
     var onClick: () -> Unit,
 ) : Modifier.Node(),
-    PointerInputModifierNode {
+    PointerInputModifierNode,
+    KeyInputModifierNode {
     private var consuming = false
+
+    override fun onPreKeyEvent(event: KeyEvent): Boolean = false
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (isDesktop || event.type != KeyEventType.KeyDown || event.key != Key.Menu) return false
+        onClick()
+        return true
+    }
 
     override fun onPointerEvent(
         pointerEvent: PointerEvent,
