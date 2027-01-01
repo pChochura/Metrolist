@@ -75,6 +75,7 @@ import com.metrolist.android.models.readPersistPlayerState
 import com.metrolist.android.models.restorePlayerState
 import com.metrolist.android.models.writePersistPlayerState
 import com.metrolist.android.utils.isAndroidTv
+import com.metrolist.android.utils.screensaverChanges
 import com.metrolist.android.widget.EXTRA_WIDGET_COMMAND_TOKEN
 import com.metrolist.android.widget.MetrolistWidgetManager
 import com.metrolist.android.widget.MusicWidgetReceiver
@@ -347,6 +348,7 @@ class MusicService :
         private val sessionIds = AtomicLong()
         private const val TAG = "MusicService"
         private const val MUSIC_VIDEO_TAG = "MusicVideo"
+        private const val SCREENSAVER_RETURN_GRACE_MS = 2_000L
         const val ACTION_OPEN_PLAYER = "action_open_player"
         const val ACTION_REFRESH_AUTOMOTIVE_LIBRARY = "action_refresh_automotive_library"
         private const val HEALTHY_PLAYBACK_THRESHOLD_MS = 30_000L
@@ -616,6 +618,9 @@ class MusicService :
     )
 
     private var pendingBluetoothResume: BluetoothResume? = null
+
+    // The screensaver stops the activity like leaving the app does, but must not pause playback on TV.
+    private val screensaverActive = MutableStateFlow(false)
 
     private fun canResumeOnBluetoothConnect() =
         !isDestroying && isRunning && Settings.shared.resumeOnBluetoothConnect &&
@@ -955,14 +960,19 @@ class MusicService :
         }
         serviceScope.launch {
             if (!isAndroidTv()) return@launch
-            ProcessLifecycleOwner
-                .get()
-                .lifecycle.currentStateFlow
-                .map { it.isAtLeast(Lifecycle.State.STARTED) }
-                .distinctUntilChanged()
-                .collect { foreground ->
+            launch {
+                screensaverChanges(this@MusicService).collectLatest { active ->
+                    // The app returns to the foreground only after the screensaver reports that it stopped.
+                    if (!active) delay(SCREENSAVER_RETURN_GRACE_MS)
+                    screensaverActive.value = active
+                }
+            }
+            combine(ProcessLifecycleOwner.get().lifecycle.currentStateFlow, screensaverActive) { state, screensaver ->
+                state.isAtLeast(Lifecycle.State.STARTED) || screensaver
+            }.distinctUntilChanged()
+                .collect { inUse ->
                     // On TV, users expect audio to stop when they leave the app; phones keep background playback.
-                    if (!foreground && shouldPauseLocalPlaybackInBackground()) {
+                    if (!inUse && shouldPauseLocalPlaybackInBackground()) {
                         player.pause()
                     }
                 }
@@ -994,6 +1004,7 @@ class MusicService :
     private fun shouldPauseLocalPlaybackInBackground(): Boolean =
         isAndroidTv() &&
             Settings.shared.stopMusicOnTaskClear &&
+            !screensaverActive.value &&
             !ProcessLifecycleOwner
                 .get()
                 .lifecycle.currentState

@@ -24,6 +24,12 @@ The remote only reaches what can take focus, and the user can only follow it whe
 
 `TvNavigationFocus` wraps every page. It focuses the page when it opens and restores the opened item on Back. In `MetrolistApp`, Up and Down never enter the navigation rail from a page. Left does.
 
+## Leaving the app and the screensaver
+
+When `stopMusicOnTaskClear` is on, `MusicService` pauses local playback once the app leaves the foreground. The screensaver also stops the activity, so the service tracks it through `screensaverChanges()` and keeps playing while it runs. If the app has not returned two seconds after the screensaver ends, for example because the TV went to sleep, playback pauses.
+
+The Keep screen on setting stops the screensaver from starting while music plays in the open player, lyrics or both. It is off by default.
+
 ## Checking a change
 
 Use an Android TV emulator and move through the screen with the D-pad only. Check both directions, Back, holding OK, and the mini player at the bottom. `adb shell input keyevent --longpress` sends the release immediately on Android 9, so it acts as a click there.
